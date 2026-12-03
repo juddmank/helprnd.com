@@ -1,10 +1,10 @@
 {
-  "last_num": 128240,
-  "last_run": "2026-12-03",
+  "last_num": 128260,
+  "last_run": "2026-12-04",
   "btp_last_seq": 9582729,
   "utp_last_seq": 613,
   "gntp_last_seq": 3869,
   "ttp_last_seq": 15905,
   "ptp_last_seq": 8246,
-  "gbtp_last_seq": 11827
+  "gbtp_last_seq": 11835
 }
