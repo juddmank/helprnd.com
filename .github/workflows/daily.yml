@@ -2,8 +2,15 @@ name: 매일 공고 업데이트
 
 on:
   schedule:
-    - cron: "40 21 * * *"   # 한국시간 매일 오전 6:40 (UTC 21:40)
+    # GitHub 예약 실행은 몇 시간씩 밀리거나 기업마당 접속이 안 되는 날이 있어 여러 번 예약한다.
+    # 그날 이미 갱신했으면 공고 모으기는 건너뛴다. (한국시간 03:23, 05:23, 07:23, 09:23, 12:23)
+    - cron: "23 0,3,18,20,22 * * *"
   workflow_dispatch:        # GitHub 화면에서 'Run workflow' 버튼으로 바로 실행
+    inputs:
+      force:
+        description: "오늘 이미 갱신했어도 다시 모으기"
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths: ["site/**", ".github/workflows/**"]
@@ -21,17 +28,45 @@ jobs:
   update:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: pip install python-pptx==1.0.2
-      - name: 공고 모으기
+          ref: main             # 앞선 실행이 방금 저장한 기록까지 보고 판단하도록 항상 최신으로
+      - name: 오늘 이미 갱신했는지 확인
+        id: check
         env:
           TZ: Asia/Seoul
-        run: python build_site.py
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force }}
+        run: |
+          last=$(jq -r '.last_run // ""' data/state.json)
+          today=$(date +%F)
+          echo "마지막 갱신: $last / 오늘: $today / 강제 실행: $FORCE"
+          if [ "$last" = "$today" ] && [ "$FORCE" != "true" ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.needed == 'true'
+        with:
+          python-version: "3.12"
+      - if: steps.check.outputs.needed == 'true'
+        run: pip install python-pptx==1.0.2
+      - name: 공고 모으기
+        if: steps.check.outputs.needed == 'true'
+        env:
+          TZ: Asia/Seoul
+        run: |
+          # 기록(state.json)은 끝까지 성공해야 저장되므로 실패하면 처음부터 다시 해도 안전하다
+          for wait in 60 180 0; do
+            python build_site.py && exit 0
+            echo "::warning::공고 모으기 실패 (${wait}초 뒤 다시 시도, 0이면 마지막)"
+            sleep "$wait"
+          done
+          exit 1
       - name: 결과 저장
+        if: steps.check.outputs.needed == 'true'
         run: |
           git config user.name "helprnd-bot"
           git config user.email "helprnd-bot@users.noreply.github.com"
