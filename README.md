@@ -9,7 +9,7 @@
 | `build_site.py` | 새 공고를 모아 `site/data/announcements.json` 갱신, 그날 PPT를 `site/briefings/`에 저장 |
 | `site/index.html` | 홈페이지 (지역·분야·검색·마감 필터, 신청요건·지원내용, 날짜별 PPT) |
 | `data/state.json` | 마지막으로 가져온 공고 번호 (중복 없이 새 공고만 모으는 기록, 지우지 말 것) |
-| `.github/workflows/daily.yml` | 매일 한국시간 오전 6:40에 위 작업을 실행하고 사이트에 올림 |
+| `.github/workflows/daily.yml` | 매일 한국시간 03:23~12:23 사이 다섯 번 예약. 그날 첫 성공 때 위 작업을 하고, 나머지는 공고 모으기를 건너뜀 |
 
 ## 처음 한 번만 하는 설정
 
